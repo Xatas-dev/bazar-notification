@@ -1,0 +1,227 @@
+name: CI/CD Pipeline - bazar-notification
+
+permissions:
+  actions: read
+  contents: write
+  packages: read
+
+on:
+  push:
+    branches:
+      - master
+      - 'release/**'
+  pull_request:
+    branches:
+      - master
+      - 'release/**'
+  workflow_dispatch:
+
+env:
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/bazar-notification
+
+jobs:
+  pre_job:
+    runs-on: ubuntu-latest
+    outputs:
+      should_skip: ${{ steps.skip_check.outputs.should_skip }}
+    steps:
+      - id: skip_check
+        uses: fkirc/skip-duplicate-actions@v5
+        with:
+          skip_after_successful_duplicate: 'true'
+          do_not_skip: '["push", "pull_request", "workflow_dispatch"]'
+
+  build:
+    name: Build & Test
+    needs: pre_job
+    if: needs.pre_job.outputs.should_skip != 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      app-version: ${{ steps.version.outputs.APP_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Extract version
+        id: version
+        run: |
+          VERSION=$(grep -E '^version\s*=' build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Detected version: $VERSION"
+
+      # Testcontainers (Postgres, Kafka) uses the runner's Docker
+      - name: Run tests
+        run: ./gradlew test --no-daemon
+
+      - name: Publish test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            build/reports/tests/
+            build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ---------- Code scanning runs in parallel with build ----------
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: pre_job
+    if: needs.pre_job.outputs.should_skip != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: java-kotlin
+            build-mode: manual
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      # Autobuild would pick the runner's default JDK; the toolchain needs 25
+      - if: matrix.build-mode == 'manual'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - if: matrix.build-mode == 'manual'
+        uses: gradle/actions/setup-gradle@v4
+      - if: matrix.build-mode == 'manual'
+        run: ./gradlew compileJava compileTestJava --no-daemon
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  # ---------- Native executable is compiled on the runner, the Dockerfile only packages it ----------
+  publish:
+    name: Native image & Docker
+    needs: [pre_job, build]
+    # ubuntu-24.04 (glibc 2.39) pinned on purpose: the runtime image (distroless debian13, glibc 2.41)
+    # must have a glibc at least as new as the one the executable was linked against.
+    runs-on: ubuntu-24.04
+    outputs:
+      app-version: ${{ needs.build.outputs.app-version }}
+    if: |
+      needs.pre_job.outputs.should_skip != 'true' &&
+      (github.event_name == 'push' ||
+       github.event_name == 'pull_request' ||
+       github.event_name == 'workflow_dispatch')
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: bznotification
+          POSTGRES_USER: bazar
+          POSTGRES_PASSWORD: bazar
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bazar" --health-interval 2s --health-timeout 5s --health-retries 20
+      kafka:
+        image: apache/kafka-native:4.1.0
+        ports: ['9092:9092']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up GraalVM 25
+        uses: graalvm/setup-graalvm@v1
+        with:
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          native-image-job-reports: 'true'
+
+      - name: Setup Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build native executable
+        run: ./gradlew nativeCompile --no-daemon
+
+      # JVM tests cannot catch missing reflection/resource hints; start the real executable and wait until it is
+      # ready (DB + Flyway). Once consumers exist, also wait for "partitions assigned" in the log.
+      - name: Smoke test native executable
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/bznotification
+          DB_USER: bazar
+          DB_PASS: bazar
+          KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+        run: |
+          ./build/native/nativeCompile/bazar-notification > native-smoke.log 2>&1 &
+          APP_PID=$!
+          for i in $(seq 60); do
+            if curl -sf localhost:8090/actuator/health/readiness > /dev/null; then
+              echo "Native executable is up after ${i}s"; kill $APP_PID; exit 0
+            fi
+            if ! kill -0 $APP_PID 2> /dev/null; then break; fi
+            sleep 1
+          done
+          echo "Native executable did not become ready"; cat native-smoke.log; kill $APP_PID 2> /dev/null; exit 1
+
+      - name: Determine tags and push flag
+        id: docker_pre_job
+        run: |
+          PUSH="false"; TAGS="${{ env.IMAGE_NAME }}:ci"
+          if [[ "${{ github.event_name }}" == "push" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            if [[ "${{ github.ref_name }}" == release/* ]]; then
+              TAGS="${{ env.IMAGE_NAME }}:${{ needs.build.outputs.app-version }},${{ env.IMAGE_NAME }}:latest"
+              PUSH="true"
+            elif [[ "${{ github.ref_name }}" == "master" ]]; then
+              TAGS="${{ env.IMAGE_NAME }}:${{ needs.build.outputs.app-version }}-SNAPSHOT"
+              PUSH="true"
+            fi
+          fi
+          {
+            echo "PUSH_DOCKER_IMAGE=$PUSH"
+            echo "TAGS=$TAGS"
+          } >> "$GITHUB_OUTPUT"
+          echo "Push=$PUSH Tags=$TAGS"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        if: steps.docker_pre_job.outputs.PUSH_DOCKER_IMAGE == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Package & push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: ${{ steps.docker_pre_job.outputs.PUSH_DOCKER_IMAGE == 'true' }}
+          load:  ${{ steps.docker_pre_job.outputs.PUSH_DOCKER_IMAGE != 'true' }}
+          tags:  ${{ steps.docker_pre_job.outputs.TAGS }}
+
+  create-tag:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/heads/release/')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create or Update Git Tag
+        run: |
+          TAG_NAME="bnotification-${{ needs.publish.outputs.app-version }}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -fa "$TAG_NAME" -m "Auto-tag release $TAG_NAME"
+          git push origin -f "$TAG_NAME"
