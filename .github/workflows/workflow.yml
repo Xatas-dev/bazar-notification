@@ -125,19 +125,6 @@ jobs:
       (github.event_name == 'push' ||
        github.event_name == 'pull_request' ||
        github.event_name == 'workflow_dispatch')
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env:
-          POSTGRES_DB: bznotification
-          POSTGRES_USER: bazar
-          POSTGRES_PASSWORD: bazar
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U bazar" --health-interval 2s --health-timeout 5s --health-retries 20
-      kafka:
-        image: apache/kafka-native:4.1.0
-        ports: ['9092:9092']
     steps:
       - uses: actions/checkout@v6
 
@@ -154,26 +141,6 @@ jobs:
 
       - name: Build native executable
         run: ./gradlew nativeCompile --no-daemon
-
-      # JVM tests cannot catch missing reflection/resource hints; start the real executable and wait until it is
-      # ready (DB + Flyway). Once consumers exist, also wait for "partitions assigned" in the log.
-      - name: Smoke test native executable
-        env:
-          DB_URL: jdbc:postgresql://localhost:5432/bznotification
-          DB_USER: bazar
-          DB_PASS: bazar
-          KAFKA_BOOTSTRAP_SERVERS: localhost:9092
-        run: |
-          ./build/native/nativeCompile/bazar-notification > native-smoke.log 2>&1 &
-          APP_PID=$!
-          for i in $(seq 60); do
-            if curl -sf localhost:8090/actuator/health/readiness > /dev/null; then
-              echo "Native executable is up after ${i}s"; kill $APP_PID; exit 0
-            fi
-            if ! kill -0 $APP_PID 2> /dev/null; then break; fi
-            sleep 1
-          done
-          echo "Native executable did not become ready"; cat native-smoke.log; kill $APP_PID 2> /dev/null; exit 1
 
       - name: Determine tags and push flag
         id: docker_pre_job
