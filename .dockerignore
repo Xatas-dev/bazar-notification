@@ -1,0 +1,4 @@
+# Context for ./Dockerfile: only the prebuilt native executable.
+# Dockerfile.local has its own Dockerfile.local.dockerignore.
+**
+!build/native/nativeCompile/bazar-notification

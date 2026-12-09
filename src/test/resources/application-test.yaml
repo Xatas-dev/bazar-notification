@@ -1,0 +1,7 @@
+spring:
+  kafka:
+    security:
+      protocol: PLAINTEXT
+    properties:
+      sasl.mechanism: PLAIN
+      sasl.jaas.config: org.apache.kafka.common.security.plain.PlainLoginModule required username="test" password="test";

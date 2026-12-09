@@ -1,3 +1,48 @@
 spring:
   application:
     name: bazar-notification
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASS}
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    listener:
+      # false runs the service without consuming (initial import, see scripts/import/README.md).
+      # A runtime switch on purpose: bean conditions are frozen at build time in the native image.
+      auto-startup: ${KAFKA_CONSUMERS_ENABLED:true}
+    security:
+      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP:bazar-notification}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    properties:
+      sasl.mechanism: ${KAFKA_SASL_MECHANISM:SCRAM-SHA-512}
+      sasl.jaas.config: >
+        org.apache.kafka.common.security.scram.ScramLoginModule required
+        username="${KAFKA_USERNAME:}"
+        password="${KAFKA_PASSWORD:}";
+server:
+  servlet:
+    context-path: /api
+  port: 8080
+management:
+  server:
+    port: 8090
+  endpoint:
+    health:
+      probes:
+        enabled: true
+logging:
+  level:
+    org:
+      bazar: ${LOGGING_LEVEL:DEBUG}
