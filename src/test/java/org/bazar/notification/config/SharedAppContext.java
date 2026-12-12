@@ -13,7 +13,7 @@ public final class SharedAppContext {
             .withUsername("test")
             .withPassword("test");
 
-    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka-native:4.1.0");
+    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.1.0");
 
     static {
         Startables.deepStart(Stream.of(POSTGRES, KAFKA)).join();

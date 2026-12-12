@@ -112,7 +112,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
                         .content("{\"level\":\"none\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().json("""
-                        {"code":"USER_NOT_MEMBER","message":"Пользователь не явлвяется участником спейса"}
+                        {"code":"USER_NOT_MEMBER","message":"Пользователь не является участником спейса"}
                         """, org.springframework.test.json.JsonCompareMode.STRICT));
 
         assertThat(spaceSettingsEntityRepository.count()).isZero();
