@@ -1,8 +1,7 @@
 package org.bazar.notification;
 
-import org.bazar.notification.config.TestConfig;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -13,7 +12,7 @@ import static org.bazar.notification.config.SharedAppContext.POSTGRES;
 
 @SpringBootTest(classes = BazarNotificationApplication.class)
 @ActiveProfiles("test")
-@Import(TestConfig.class)
+@AutoConfigureMockMvc
 @Sql(scripts = "classpath:db/scripts/clearTables.sql", executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD)
 public abstract class BaseIntegrationTest {
 

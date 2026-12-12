@@ -2,24 +2,21 @@ package org.bazar.notification.adapter.outbound.settings.persistence;
 
 import org.bazar.notification.domain.settings.NotificationLevel;
 import org.bazar.notification.domain.settings.SpaceSettings;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-import java.util.Locale;
+@Mapper
+interface SpaceSettingsPersistenceMapper {
 
-final class SpaceSettingsPersistenceMapper {
+    @Mapping(target = "userId", source = "id.userId")
+    @Mapping(target = "spaceId", source = "id.spaceId")
+    SpaceSettings toDomain(SpaceSettingsEntity entity);
 
-    private SpaceSettingsPersistenceMapper() {
+    default String toColumn(NotificationLevel level) {
+        return level.name();
     }
 
-    static SpaceSettings toDomain(SpaceSettingsEntity entity) {
-        return new SpaceSettings(entity.id().userId(), entity.id().spaceId(), toLevel(entity.level()),
-                entity.updatedAt());
-    }
-
-    static String toColumn(NotificationLevel level) {
-        return level.name().toLowerCase(Locale.ROOT);
-    }
-
-    private static NotificationLevel toLevel(String column) {
-        return NotificationLevel.valueOf(column.toUpperCase(Locale.ROOT));
+    default NotificationLevel toLevel(String column) {
+        return NotificationLevel.valueOf(column);
     }
 }

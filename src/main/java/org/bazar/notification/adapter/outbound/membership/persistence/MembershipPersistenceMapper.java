@@ -1,13 +1,13 @@
 package org.bazar.notification.adapter.outbound.membership.persistence;
 
 import org.bazar.notification.domain.membership.Membership;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-final class MembershipPersistenceMapper {
+@Mapper
+interface MembershipPersistenceMapper {
 
-    private MembershipPersistenceMapper() {
-    }
-
-    static Membership toDomain(MembershipCopyEntity entity) {
-        return new Membership(entity.id().spaceId(), entity.id().userId(), entity.updatedAt());
-    }
+    @Mapping(target = "spaceId", source = "id.spaceId")
+    @Mapping(target = "userId", source = "id.userId")
+    Membership toDomain(MembershipCopyEntity entity);
 }

@@ -6,7 +6,6 @@ import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.Instant;
 
-/** {@code level} as stored: {@code 'all'} or {@code 'none'}. */
 @Table("space_settings")
 public record SpaceSettingsEntity(
         @Id @Embedded.Nullable SpaceSettingsId id,

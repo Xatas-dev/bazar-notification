@@ -1,13 +1,10 @@
 package org.bazar.notification.adapter.outbound.user.persistence;
 
 import org.bazar.notification.domain.user.User;
+import org.mapstruct.Mapper;
 
-final class UserPersistenceMapper {
+@Mapper
+interface UserPersistenceMapper {
 
-    private UserPersistenceMapper() {
-    }
-
-    static User toDomain(UserCopyEntity entity) {
-        return new User(entity.userId(), entity.displayName(), entity.avatarUrl(), entity.updatedAt());
-    }
+    User toDomain(UserCopyEntity entity);
 }

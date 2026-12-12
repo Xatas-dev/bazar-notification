@@ -15,16 +15,17 @@ import java.util.UUID;
 public class UserRepositoryAdapter implements UserRepositoryPort {
 
     private final UserCopyEntityRepository userCopyEntityRepository;
+    private final UserPersistenceMapper userPersistenceMapper;
 
     @Override
     public Optional<User> findById(UUID userId) {
-        return userCopyEntityRepository.findById(userId).map(UserPersistenceMapper::toDomain);
+        return userCopyEntityRepository.findById(userId).map(userPersistenceMapper::toDomain);
     }
 
     @Override
     public List<User> findAllByIds(Collection<UUID> userIds) {
         return userCopyEntityRepository.findAllById(userIds).stream()
-                .map(UserPersistenceMapper::toDomain)
+                .map(userPersistenceMapper::toDomain)
                 .toList();
     }
 
