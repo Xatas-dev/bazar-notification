@@ -14,7 +14,9 @@ public interface SpaceSettingsEntityRepository extends ListCrudRepository<SpaceS
     @Query("select * from space_settings where space_id = :spaceId")
     List<SpaceSettingsEntity> findAllBySpaceId(@Param("spaceId") long spaceId);
 
-    /** {@code save()} cannot tell insert from update for an assigned composite id, hence the explicit upsert. */
+    @Query("select * from space_settings where user_id = :userId")
+    List<SpaceSettingsEntity> findAllByUserId(@Param("userId") UUID userId);
+
     @Modifying
     @Query("""
             insert into space_settings (user_id, space_id, level, updated_at)

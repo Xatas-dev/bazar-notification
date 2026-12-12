@@ -10,14 +10,9 @@ public interface MembershipRepositoryPort {
 
     Optional<Membership> findBySpaceIdAndUserId(long spaceId, UUID userId);
 
-    List<Membership> findAllBySpaceId(long spaceId);
+    List<Membership> findAllByUserId(UUID userId);
 
-    /** Inserts the membership or overwrites the stored one. */
     Membership save(Membership membership);
-
-    void deleteBySpaceIdAndUserId(long spaceId, UUID userId);
-
-    void deleteAllBySpaceId(long spaceId);
 
     void deleteAllByUserId(UUID userId);
 }

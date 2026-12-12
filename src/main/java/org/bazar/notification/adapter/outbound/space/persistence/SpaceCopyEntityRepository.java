@@ -9,11 +9,6 @@ import java.time.Instant;
 
 public interface SpaceCopyEntityRepository extends ListCrudRepository<SpaceCopyEntity, Long> {
 
-    /** Transaction-scoped Postgres advisory lock keyed by the space id; released on commit or rollback. */
-    @Query("select pg_advisory_xact_lock(:spaceId) is not null")
-    boolean lock(@Param("spaceId") long spaceId);
-
-    /** {@code save()} would issue an UPDATE for an entity with an assigned id, hence the explicit upsert. */
     @Modifying
     @Query("""
             insert into space_copy (space_id, name, avatar_url, updated_at)

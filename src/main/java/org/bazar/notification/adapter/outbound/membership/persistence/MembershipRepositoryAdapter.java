@@ -14,17 +14,18 @@ import java.util.UUID;
 public class MembershipRepositoryAdapter implements MembershipRepositoryPort {
 
     private final MembershipCopyEntityRepository membershipCopyEntityRepository;
+    private final MembershipPersistenceMapper membershipPersistenceMapper;
 
     @Override
     public Optional<Membership> findBySpaceIdAndUserId(long spaceId, UUID userId) {
         return membershipCopyEntityRepository.findById(new MembershipCopyId(spaceId, userId))
-                .map(MembershipPersistenceMapper::toDomain);
+                .map(membershipPersistenceMapper::toDomain);
     }
 
     @Override
-    public List<Membership> findAllBySpaceId(long spaceId) {
-        return membershipCopyEntityRepository.findAllBySpaceId(spaceId).stream()
-                .map(MembershipPersistenceMapper::toDomain)
+    public List<Membership> findAllByUserId(UUID userId) {
+        return membershipCopyEntityRepository.findAllByUserId(userId).stream()
+                .map(membershipPersistenceMapper::toDomain)
                 .toList();
     }
 
@@ -32,16 +33,6 @@ public class MembershipRepositoryAdapter implements MembershipRepositoryPort {
     public Membership save(Membership membership) {
         membershipCopyEntityRepository.upsert(membership.spaceId(), membership.userId(), membership.updatedAt());
         return membership;
-    }
-
-    @Override
-    public void deleteBySpaceIdAndUserId(long spaceId, UUID userId) {
-        membershipCopyEntityRepository.deleteById(new MembershipCopyId(spaceId, userId));
-    }
-
-    @Override
-    public void deleteAllBySpaceId(long spaceId) {
-        membershipCopyEntityRepository.deleteAllBySpaceId(spaceId);
     }
 
     @Override

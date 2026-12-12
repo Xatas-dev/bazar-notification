@@ -1,13 +1,10 @@
 package org.bazar.notification.adapter.outbound.space.persistence;
 
 import org.bazar.notification.domain.space.Space;
+import org.mapstruct.Mapper;
 
-final class SpacePersistenceMapper {
+@Mapper
+interface SpacePersistenceMapper {
 
-    private SpacePersistenceMapper() {
-    }
-
-    static Space toDomain(SpaceCopyEntity entity) {
-        return new Space(entity.spaceId(), entity.name(), entity.avatarUrl(), entity.updatedAt());
-    }
+    Space toDomain(SpaceCopyEntity entity);
 }

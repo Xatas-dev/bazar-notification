@@ -14,7 +14,9 @@ public interface MembershipCopyEntityRepository extends ListCrudRepository<Membe
     @Query("select * from membership_copy where space_id = :spaceId")
     List<MembershipCopyEntity> findAllBySpaceId(@Param("spaceId") long spaceId);
 
-    /** {@code save()} cannot tell insert from update for an assigned composite id, hence the explicit upsert. */
+    @Query("select * from membership_copy where user_id = :userId")
+    List<MembershipCopyEntity> findAllByUserId(@Param("userId") UUID userId);
+
     @Modifying
     @Query("""
             insert into membership_copy (space_id, user_id, updated_at)

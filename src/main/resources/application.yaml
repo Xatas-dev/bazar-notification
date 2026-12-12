@@ -5,17 +5,20 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASS}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
   threads:
     virtual:
       enabled: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     listener:
-      # false runs the service without consuming (initial import, see scripts/import/README.md).
-      # A runtime switch on purpose: bean conditions are frozen at build time in the native image.
-      auto-startup: ${KAFKA_CONSUMERS_ENABLED:true}
+      auto-startup: ${KAFKA_CONSUMERS_ENABLED}
     security:
-      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+      protocol: ${KAFKA_SECURITY_PROTOCOL}
     consumer:
       group-id: ${KAFKA_CONSUMER_GROUP:bazar-notification}
       auto-offset-reset: earliest
@@ -31,6 +34,16 @@ spring:
         org.apache.kafka.common.security.scram.ScramLoginModule required
         username="${KAFKA_USERNAME:}"
         password="${KAFKA_PASSWORD:}";
+app:
+  push:
+    vapid:
+      public-key: ${VAPID_PUBLIC_KEY}
+    endpoint:
+      allowed-hosts:
+        - fcm.googleapis.com                  # Chrome, Edge (Chromium), Opera, Samsung Internet, Brave
+        - updates.push.services.mozilla.com   # Firefox
+        - "*.push.apple.com"                  # Safari, iOS/iPadOS PWAs (web.push.apple.com)
+        - "*.notify.windows.com"              # legacy Edge and Windows (WNS)
 server:
   servlet:
     context-path: /api
