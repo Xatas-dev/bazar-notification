@@ -18,7 +18,7 @@ public final class DomainExceptionMapper {
             case PushServiceNotAllowedException _ ->
                     httpError(HttpStatus.BAD_REQUEST, "PUSH_SERVICE_NOT_ALLOWED", "Неподдерживаемый push-сервис");
             case SpaceMemberNotFoundException spaceMemberNotFoundException ->
-                    httpError(HttpStatus.NOT_FOUND, "USER_NOT_MEMBER", "Пользователь не явлвяется участником спейса");
+                    httpError(HttpStatus.NOT_FOUND, "USER_NOT_MEMBER", "Пользователь не является участником спейса");
         };
     }
 
