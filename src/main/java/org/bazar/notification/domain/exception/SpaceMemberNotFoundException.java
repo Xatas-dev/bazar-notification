@@ -11,7 +11,7 @@ public final class SpaceMemberNotFoundException extends DomainException {
     private final UUID userId;
 
     public SpaceMemberNotFoundException(long spaceId, UUID userId) {
-        super("User " + userId + "is not a member of space " + spaceId);
+        super("User " + userId + " is not a member of space " + spaceId);
         this.spaceId = spaceId;
         this.userId = userId;
     }

@@ -10,7 +10,6 @@ interface SpaceSettingsPersistenceMapper {
 
     @Mapping(target = "userId", source = "id.userId")
     @Mapping(target = "spaceId", source = "id.spaceId")
-    @Mapping(target = "changeLevel", ignore = true)
     SpaceSettings toDomain(SpaceSettingsEntity entity);
 
     default String toColumn(NotificationLevel level) {
