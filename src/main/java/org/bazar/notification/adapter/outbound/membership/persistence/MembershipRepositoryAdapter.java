@@ -5,6 +5,7 @@ import org.bazar.notification.application.membership.port.out.MembershipReposito
 import org.bazar.notification.domain.membership.Membership;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,14 +18,13 @@ public class MembershipRepositoryAdapter implements MembershipRepositoryPort {
     private final MembershipPersistenceMapper membershipPersistenceMapper;
 
     @Override
-    public Optional<Membership> findBySpaceIdAndUserId(long spaceId, UUID userId) {
-        return membershipCopyEntityRepository.findById(new MembershipCopyId(spaceId, userId))
-                .map(membershipPersistenceMapper::toDomain);
+    public Optional<Membership> findActive(long spaceId, UUID userId) {
+        return membershipCopyEntityRepository.findActiveBySpaceIdAndUserIdJoiningSpace(spaceId, userId).map(membershipPersistenceMapper::toDomain);
     }
 
     @Override
-    public List<Membership> findAllByUserId(UUID userId) {
-        return membershipCopyEntityRepository.findAllByUserId(userId).stream()
+    public List<Membership> findAllActiveByUserId(UUID userId) {
+        return membershipCopyEntityRepository.findAllActiveByUserIdJoiningSpace(userId).stream()
                 .map(membershipPersistenceMapper::toDomain)
                 .toList();
     }
@@ -33,6 +33,17 @@ public class MembershipRepositoryAdapter implements MembershipRepositoryPort {
     public Membership save(Membership membership) {
         membershipCopyEntityRepository.upsert(membership.spaceId(), membership.userId(), membership.updatedAt());
         return membership;
+    }
+
+    @Override
+    public boolean saveIfNewer(Membership membership) {
+        return membershipCopyEntityRepository.upsertIfNewer(membership.spaceId(), membership.userId(),
+                membership.updatedAt(), membership.deleted()) > 0;
+    }
+
+    @Override
+    public int markAllDeletedBySpaceIdIfNewer(long spaceId, Instant updatedAt) {
+        return membershipCopyEntityRepository.markAllDeletedBySpaceIdIfNewer(spaceId, updatedAt);
     }
 
     @Override
