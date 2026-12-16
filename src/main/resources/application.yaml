@@ -20,7 +20,7 @@ spring:
     security:
       protocol: ${KAFKA_SECURITY_PROTOCOL}
     consumer:
-      group-id: bazar-notification
+      group-id: ${KAFKA_CONSUMER_GROUP:bazar-notification}
       auto-offset-reset: earliest
       enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
