@@ -30,6 +30,16 @@ public class SpaceSettingsRepositoryAdapter implements SpaceSettingsRepositoryPo
     }
 
     @Override
+    public void deleteBySpaceIdAndUserId(long spaceId, UUID userId) {
+        spaceSettingsEntityRepository.deleteBySpaceIdAndUserId(spaceId, userId);
+    }
+
+    @Override
+    public void deleteAllBySpaceId(long spaceId) {
+        spaceSettingsEntityRepository.deleteAllBySpaceId(spaceId);
+    }
+
+    @Override
     public void deleteAllByUserId(UUID userId) {
         spaceSettingsEntityRepository.deleteAllByUserId(userId);
     }

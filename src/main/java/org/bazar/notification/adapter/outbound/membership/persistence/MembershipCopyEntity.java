@@ -9,6 +9,7 @@ import java.time.Instant;
 @Table("membership_copy")
 public record MembershipCopyEntity(
         @Id @Embedded.Nullable MembershipCopyId id,
-        Instant updatedAt
+        Instant updatedAt,
+        boolean isDeleted
 ) {
 }

@@ -11,5 +11,9 @@ public interface SpaceSettingsRepositoryPort {
 
     SpaceSettings save(SpaceSettings settings);
 
+    void deleteBySpaceIdAndUserId(long spaceId, UUID userId);
+
+    void deleteAllBySpaceId(long spaceId);
+
     void deleteAllByUserId(UUID userId);
 }

@@ -32,7 +32,7 @@ public class GetSpacePreferencesUseCaseImpl implements GetSpacePreferencesUseCas
         UUID userId = currentUserProvider.id();
         Map<Long, NotificationLevel> levels = spaceSettingsRepositoryPort.findAllByUserId(userId).stream()
                 .collect(Collectors.toMap(SpaceSettings::spaceId, SpaceSettings::level));
-        return membershipRepositoryPort.findAllByUserId(userId).stream()
+        return membershipRepositoryPort.findAllActiveByUserId(userId).stream()
                 .map(Membership::spaceId)
                 .sorted(Comparator.naturalOrder())
                 .map(spaceId -> new SpacePreference(spaceId,

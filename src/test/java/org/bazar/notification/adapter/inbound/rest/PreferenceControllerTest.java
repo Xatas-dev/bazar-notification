@@ -5,9 +5,11 @@ import org.bazar.notification.adapter.outbound.settings.persistence.SpaceSetting
 import org.bazar.notification.adapter.outbound.settings.persistence.SpaceSettingsEntityRepository;
 import org.bazar.notification.utils.MembershipCreator;
 import org.bazar.notification.utils.SpaceSettingsCreator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -36,8 +38,11 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     private SpaceSettingsCreator spaceSettingsCreator;
     @Autowired
     private SpaceSettingsEntityRepository spaceSettingsEntityRepository;
+    @Autowired
+    private JdbcClient jdbcClient;
 
     @Test
+    @DisplayName("GET preferences returns the level of every space the user is a member of")
     void getPreferences_returnsLevelsOfMemberSpaces() throws Exception {
         membershipCreator.create(12, USER_ID);
         membershipCreator.create(7, USER_ID);
@@ -54,6 +59,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET preferences returns an empty list when the user has no spaces")
     void getPreferences_noSpaces_returnsEmptyList() throws Exception {
         mockMvc.perform(asUser(get("/v1/preferences")))
                 .andExpect(status().isOk())
@@ -61,6 +67,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET preferences without a JWT is 401")
     void getPreferences_withoutJwt_isUnauthorized() throws Exception {
         mockMvc.perform(get("/v1/preferences"))
                 .andExpect(status().isUnauthorized())
@@ -68,6 +75,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT space preference stores the level for a space the user is a member of")
     void putSpacePreference_memberSpace_storesLevel() throws Exception {
         membershipCreator.create(7, USER_ID);
 
@@ -85,6 +93,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT space preference overwrites the level and updatedAt of stored settings")
     void putSpacePreference_existingSettings_updatesLevelAndUpdatedAt() throws Exception {
         Instant before = Instant.now().minus(1, ChronoUnit.DAYS);
         membershipCreator.create(7, USER_ID);
@@ -104,6 +113,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT space preference for a space the user is not a member of is 404")
     void putSpacePreference_notMember_isNotFound() throws Exception {
         membershipCreator.create(7, OTHER_USER_ID);
 
@@ -119,6 +129,39 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("GET preferences skips removed memberships and deleted spaces")
+    void getPreferences_skipsRemovedMembershipsAndDeletedSpaces() throws Exception {
+        membershipCreator.create(7, USER_ID);
+        membershipCreator.create(12, USER_ID);
+        membershipCreator.create(30, USER_ID);
+        jdbcClient.sql("update membership_copy set is_deleted = true where space_id = 12").update();
+        jdbcClient.sql("update space_copy set is_deleted = true where space_id = 30").update();
+
+        mockMvc.perform(asUser(get("/v1/preferences")))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"spaces\":[{\"spaceId\":7,\"level\":\"all\"}]}",
+                        org.springframework.test.json.JsonCompareMode.STRICT));
+    }
+
+    @Test
+    @DisplayName("PUT space preference for a removed membership or a deleted space is 404")
+    void putSpacePreference_removedMembershipOrDeletedSpace_isNotFound() throws Exception {
+        membershipCreator.create(12, USER_ID);
+        membershipCreator.create(30, USER_ID);
+        jdbcClient.sql("update membership_copy set is_deleted = true where space_id = 12").update();
+        jdbcClient.sql("update space_copy set is_deleted = true where space_id = 30").update();
+
+        for (long spaceId : new long[]{12, 30}) {
+            mockMvc.perform(asUser(put("/v1/preferences/spaces/{spaceId}", spaceId))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"level\":\"none\"}"))
+                    .andExpect(status().isNotFound());
+        }
+        assertThat(spaceSettingsEntityRepository.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("PUT space preference with an unknown level is a validation error")
     void putSpacePreference_unknownLevel_isValidationError() throws Exception {
         membershipCreator.create(7, USER_ID);
 
@@ -131,6 +174,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT space preference with a level in another case is a validation error")
     void putSpacePreference_upperCaseLevel_isValidationError() throws Exception {
         membershipCreator.create(7, USER_ID);
 
@@ -142,6 +186,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT space preference without a level is a validation error")
     void putSpacePreference_missingLevel_isValidationError() throws Exception {
         membershipCreator.create(7, USER_ID);
 
@@ -153,6 +198,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT space preference with a non-numeric space id is a validation error")
     void putSpacePreference_invalidSpaceId_isValidationError() throws Exception {
         mockMvc.perform(asUser(put("/v1/preferences/spaces/abc"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -162,6 +208,7 @@ class PreferenceControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Unknown path is a 404 error")
     void unknownPath_isNotFoundError() throws Exception {
         mockMvc.perform(asUser(get("/v1/unknown")))
                 .andExpect(status().isNotFound())

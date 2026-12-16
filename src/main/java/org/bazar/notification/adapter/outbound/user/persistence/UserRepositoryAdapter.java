@@ -36,6 +36,12 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     }
 
     @Override
+    public boolean saveIfNewer(User user) {
+        return userCopyEntityRepository.upsertIfNewer(user.userId(), user.displayName(), user.avatarUrl(),
+                user.updatedAt()) > 0;
+    }
+
+    @Override
     public void deleteById(UUID userId) {
         userCopyEntityRepository.deleteById(userId);
     }

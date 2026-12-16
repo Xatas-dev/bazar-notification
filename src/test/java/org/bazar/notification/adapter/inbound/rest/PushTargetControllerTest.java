@@ -4,6 +4,7 @@ import org.bazar.notification.BaseIntegrationTest;
 import org.bazar.notification.adapter.outbound.push.persistence.PushTargetEntity;
 import org.bazar.notification.adapter.outbound.push.persistence.PushTargetEntityRepository;
 import org.bazar.notification.utils.PushTargetCreator;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -45,6 +46,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
+    @DisplayName("GET VAPID public key returns the configured key")
     void getVapidPublicKey_returnsConfiguredKey() throws Exception {
         mockMvc.perform(asUser(get("/v1/vapid-public-key")))
                 .andExpect(status().isOk())
@@ -53,6 +55,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Request without a JWT is 401")
     void request_withoutJwt_isUnauthorized() throws Exception {
         mockMvc.perform(get("/v1/vapid-public-key"))
                 .andExpect(status().isUnauthorized())
@@ -60,6 +63,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("Request with a JWT subject that is not a user id is 401")
     void request_withSubjectNotUserId_isUnauthorized() throws Exception {
         mockMvc.perform(put("/v1/push-targets")
                         .with(jwt().jwt(jwt -> jwt.subject("service-account")))
@@ -72,6 +76,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with a new endpoint stores the subscription")
     void upsertPushTarget_newEndpoint_storesSubscription() throws Exception {
         JsonNode response = upsert(USER_ID, request(ENDPOINT, P256DH, AUTH));
 
@@ -88,6 +93,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with a stored endpoint updates its keys and keeps createdAt")
     void upsertPushTarget_sameEndpoint_updatesKeysAndKeepsCreatedAt() throws Exception {
         Instant createdAt = Instant.now().minus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MICROS);
         pushTargetCreator.create(USER_ID, ENDPOINT, createdAt);
@@ -103,6 +109,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with an endpoint of another user moves it to the current user")
     void upsertPushTarget_endpointOfAnotherUser_isMovedToCurrentUser() throws Exception {
         pushTargetCreator.create(OTHER_USER_ID, ENDPOINT, Instant.now().minus(1, ChronoUnit.DAYS));
 
@@ -114,6 +121,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with a rotated endpoint adds a subscription and keeps the old one")
     void upsertPushTarget_rotatedEndpoint_addsSubscriptionAndKeepsOldOne() throws Exception {
         // the old endpoint is removed only when the push service answers 404/410
         pushTargetCreator.create(USER_ID, OTHER_ENDPOINT, Instant.now().minus(1, ChronoUnit.DAYS));
@@ -126,6 +134,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target without User-Agent stores null")
     void upsertPushTarget_withoutUserAgent_storesNull() throws Exception {
         mockMvc.perform(asUser(put("/v1/push-targets"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -136,6 +145,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target without User-Agent keeps the stored one")
     void upsertPushTarget_withoutUserAgent_keepsStoredOne() throws Exception {
         pushTargetCreator.create(USER_ID, ENDPOINT, Instant.now().minus(1, ChronoUnit.DAYS));
 
@@ -150,6 +160,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with an endpoint outside the allowed push services is rejected")
     void upsertPushTarget_endpointNotOnPushService_isPushServiceNotAllowed() throws Exception {
         mockMvc.perform(asUser(put("/v1/push-targets"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -162,21 +173,25 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with an http endpoint is a validation error")
     void upsertPushTarget_httpEndpoint_isValidationError() throws Exception {
         expectPutValidationError(request("http://push.example.com/x", P256DH, AUTH));
     }
 
     @Test
+    @DisplayName("PUT push target with an endpoint that is not a URL is a validation error")
     void upsertPushTarget_endpointNotUrl_isValidationError() throws Exception {
         expectPutValidationError(request("https://", P256DH, AUTH));
     }
 
     @Test
+    @DisplayName("PUT push target with a too long endpoint is a validation error")
     void upsertPushTarget_tooLongEndpoint_isValidationError() throws Exception {
         expectPutValidationError(request("https://push.example.com/" + "a".repeat(2048), P256DH, AUTH));
     }
 
     @Test
+    @DisplayName("PUT push target with missing fields is a validation error")
     void upsertPushTarget_missingFields_isValidationError() throws Exception {
         expectPutValidationError("{\"keys\":{\"p256dh\":\"" + P256DH + "\"}}");
         expectPutValidationError("{\"keys\":{\"p256dh\":\"" + P256DH + "\"},\"endpoint\":\"" + ENDPOINT + "\"}");
@@ -184,16 +199,19 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("PUT push target with a key that is not base64url is a validation error")
     void upsertPushTarget_keyNotBase64Url_isValidationError() throws Exception {
         expectPutValidationError(request(ENDPOINT, "not base64!", AUTH));
     }
 
     @Test
+    @DisplayName("PUT push target with a malformed body is a validation error")
     void upsertPushTarget_malformedBody_isValidationError() throws Exception {
         expectPutValidationError("{not json");
     }
 
     @Test
+    @DisplayName("DELETE push target removes the own subscription")
     void deletePushTarget_ownSubscription_removesIt() throws Exception {
         pushTargetCreator.create(USER_ID, ENDPOINT);
         pushTargetCreator.create(USER_ID, OTHER_ENDPOINT);
@@ -204,6 +222,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("DELETE push target keeps a subscription of another user")
     void deletePushTarget_subscriptionOfAnotherUser_keepsIt() throws Exception {
         pushTargetCreator.create(OTHER_USER_ID, ENDPOINT);
 
@@ -213,11 +232,13 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("DELETE push target with an unknown endpoint is 204")
     void deletePushTarget_unknownEndpoint_isNoContent() throws Exception {
         deleteTarget(ENDPOINT).andExpect(status().isNoContent());
     }
 
     @Test
+    @DisplayName("DELETE push target without an endpoint is a validation error")
     void deletePushTarget_missingEndpoint_isValidationError() throws Exception {
         mockMvc.perform(asUser(delete("/v1/push-targets"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -227,6 +248,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("DELETE push target without a JWT is 401")
     void deletePushTarget_withoutJwt_isUnauthorized() throws Exception {
         pushTargetCreator.create(USER_ID, ENDPOINT);
 

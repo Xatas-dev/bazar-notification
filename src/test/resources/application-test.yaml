@@ -6,13 +6,21 @@ spring:
           issuer-uri: http://localhost/realms/test
   kafka:
     listener:
-      auto-startup: true
+      auto-startup: false               # only KafkaIntegrationTest starts the consumers
     security:
       protocol: PLAINTEXT
     properties:
       sasl.mechanism: PLAIN
       sasl.jaas.config: org.apache.kafka.common.security.plain.PlainLoginModule required username="test" password="test";
 app:
+  kafka:
+    topics:
+      space-events: space.events
+      space-membership-events: space.membership.events
+      user-events: bazar.persona.user.events
+  jobs:
+    pending-membership:
+      enabled: false
   push:
     vapid:
       public-key: BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U

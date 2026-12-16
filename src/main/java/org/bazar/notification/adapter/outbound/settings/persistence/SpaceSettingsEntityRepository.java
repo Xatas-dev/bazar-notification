@@ -29,6 +29,10 @@ public interface SpaceSettingsEntityRepository extends ListCrudRepository<SpaceS
                 @Param("updatedAt") Instant updatedAt);
 
     @Modifying
+    @Query("delete from space_settings where space_id = :spaceId and user_id = :userId")
+    void deleteBySpaceIdAndUserId(@Param("spaceId") long spaceId, @Param("userId") UUID userId);
+
+    @Modifying
     @Query("delete from space_settings where space_id = :spaceId")
     void deleteAllBySpaceId(@Param("spaceId") long spaceId);
 

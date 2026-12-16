@@ -10,6 +10,7 @@ public record SpaceCopyEntity(
         @Id Long spaceId,
         String name,
         String avatarUrl,
-        Instant updatedAt
+        Instant updatedAt,
+        boolean isDeleted
 ) {
 }

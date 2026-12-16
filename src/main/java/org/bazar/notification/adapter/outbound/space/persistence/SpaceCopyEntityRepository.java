@@ -20,4 +20,30 @@ public interface SpaceCopyEntityRepository extends ListCrudRepository<SpaceCopyE
                 @Param("name") String name,
                 @Param("avatarUrl") String avatarUrl,
                 @Param("updatedAt") Instant updatedAt);
+
+    @Modifying
+    @Query("""
+            insert into space_copy (space_id, name, avatar_url, updated_at, is_deleted)
+            values (:spaceId, :name, :avatarUrl, :updatedAt, false)
+            on conflict (space_id) do update
+                set name = excluded.name,
+                    avatar_url = excluded.avatar_url,
+                    updated_at = excluded.updated_at,
+                    is_deleted = false
+                where space_copy.updated_at < excluded.updated_at
+            """)
+    int upsertIfNewer(@Param("spaceId") long spaceId,
+                      @Param("name") String name,
+                      @Param("avatarUrl") String avatarUrl,
+                      @Param("updatedAt") Instant updatedAt);
+
+    @Modifying
+    @Query("""
+            insert into space_copy (space_id, updated_at, is_deleted)
+            values (:spaceId, :updatedAt, true)
+            on conflict (space_id) do update
+                set updated_at = excluded.updated_at, is_deleted = true
+                where space_copy.updated_at < excluded.updated_at
+            """)
+    int markDeletedIfNewer(@Param("spaceId") long spaceId, @Param("updatedAt") Instant updatedAt);
 }

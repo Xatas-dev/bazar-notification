@@ -28,7 +28,7 @@ public class SetSpacePreferenceUseCaseImpl implements SetSpacePreferenceUseCase 
     @Transactional
     public SpacePreference execute(SetSpacePreferenceCommand command) {
         UUID userId = currentUserProvider.id();
-        if (membershipRepositoryPort.findBySpaceIdAndUserId(command.spaceId(), userId).isEmpty()) {
+        if (membershipRepositoryPort.findActive(command.spaceId(), userId).isEmpty()) {
             throw new SpaceMemberNotFoundException(command.spaceId(), userId);
         }
         SpaceSettings stored = spaceSettingsRepositoryPort.save(

@@ -9,5 +9,6 @@ interface MembershipPersistenceMapper {
 
     @Mapping(target = "spaceId", source = "id.spaceId")
     @Mapping(target = "userId", source = "id.userId")
+    @Mapping(target = "deleted", source = "isDeleted")
     Membership toDomain(MembershipCopyEntity entity);
 }

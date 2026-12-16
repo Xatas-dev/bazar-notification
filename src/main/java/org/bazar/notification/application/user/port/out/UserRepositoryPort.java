@@ -16,5 +16,7 @@ public interface UserRepositoryPort {
     /** Inserts the user or overwrites the stored one. */
     User save(User user);
 
+    boolean saveIfNewer(User user);
+
     void deleteById(UUID userId);
 }

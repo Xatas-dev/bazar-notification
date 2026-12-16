@@ -20,7 +20,7 @@ spring:
     security:
       protocol: ${KAFKA_SECURITY_PROTOCOL}
     consumer:
-      group-id: ${KAFKA_CONSUMER_GROUP:bazar-notification}
+      group-id: bazar-notification
       auto-offset-reset: earliest
       enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -35,6 +35,17 @@ spring:
         username="${KAFKA_USERNAME:}"
         password="${KAFKA_PASSWORD:}";
 app:
+  batch-size: 500                    # size of one batch for every batched query, use case and job
+  kafka:
+    topics:
+      space-events: ${SPACE_EVENTS_TOPIC}
+      space-membership-events: ${SPACE_MEMBERSHIP_EVENTS_TOPIC}
+      user-events: ${USER_EVENTS_TOPIC}
+  jobs:
+    pending-membership:
+      enabled: true
+      sweep-interval: 1m
+      ttl: 30m
   push:
     vapid:
       public-key: ${VAPID_PUBLIC_KEY}
