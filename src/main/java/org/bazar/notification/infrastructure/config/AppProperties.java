@@ -47,8 +47,12 @@ public record AppProperties(
             @NotNull Duration requestTimeout,
             @Valid @NotNull Vapid vapid,
             @Valid @NotNull Endpoint endpoint,
-            @Valid @NotNull Jobs jobs
+            @Valid @NotNull Jobs jobs,
+            @Valid @NotNull Urls urls
     ) {
+
+        public record Urls(@NotBlank String space, @NotBlank String spaces) {
+        }
 
         public record Vapid(
                 @NotBlank String publicKey,

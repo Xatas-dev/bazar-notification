@@ -15,12 +15,12 @@ import java.util.UUID;
 })
 public sealed interface SpaceMembershipEvent {
 
-    record MemberAdded(@NotNull Long spaceId, @NotNull UUID userId, @NotNull Instant updatedAt)
-            implements SpaceMembershipEvent {
+    record MemberAdded(@NotNull Long spaceId, @NotNull UUID userId, @NotNull Instant updatedAt,
+                       @NotNull UUID addedByUserId) implements SpaceMembershipEvent {
     }
 
-    record MemberRemoved(@NotNull Long spaceId, @NotNull UUID userId, @NotNull Instant updatedAt)
-            implements SpaceMembershipEvent {
+    record MemberRemoved(@NotNull Long spaceId, @NotNull UUID userId, @NotNull Instant updatedAt,
+                         @NotNull UUID removedByUserId) implements SpaceMembershipEvent {
     }
 
     record Unknown(String type) implements SpaceMembershipEvent {

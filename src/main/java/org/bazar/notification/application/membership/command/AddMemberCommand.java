@@ -6,6 +6,7 @@ import java.util.UUID;
 public record AddMemberCommand(
         long spaceId,
         UUID userId,
-        Instant updatedAt
+        Instant updatedAt,
+        UUID addedByUserId
 ) {
 }

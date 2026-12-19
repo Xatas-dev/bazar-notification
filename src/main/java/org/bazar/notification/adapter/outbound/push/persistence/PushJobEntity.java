@@ -10,7 +10,6 @@ import java.util.UUID;
 public record PushJobEntity(
         @Id Long id,
         UUID userId,
-        String dedupeKey,
         String payload,
         Instant createdAt,
         Instant updatedAt,

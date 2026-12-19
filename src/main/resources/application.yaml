@@ -60,6 +60,9 @@ app:
       jwt-expires-after: 12h
     jobs:
       lock-timeout: 5m
+    urls:
+      space: ${PUSH_SPACE_URL}
+      spaces: ${PUSH_SPACES_URL}
     endpoint:
       allowed-hosts:
         - fcm.googleapis.com                  # Chrome, Edge (Chromium), Opera, Samsung Internet, Brave

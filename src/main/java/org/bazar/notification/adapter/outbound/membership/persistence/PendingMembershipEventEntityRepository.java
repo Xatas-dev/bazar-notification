@@ -14,16 +14,20 @@ public interface PendingMembershipEventEntityRepository
 
     @Modifying
     @Query("""
-            insert into pending_membership_event (space_id, user_id, type, updated_at, created_at)
-            values (:spaceId, :userId, :type, :updatedAt, :createdAt)
+            insert into pending_membership_event (space_id, user_id, type, updated_at, changed_by_user_id, created_at)
+            values (:spaceId, :userId, :type, :updatedAt, :changedByUserId, :createdAt)
             on conflict (space_id, user_id) do update
-                set type = excluded.type, updated_at = excluded.updated_at, created_at = excluded.created_at
+                set type = excluded.type,
+                    updated_at = excluded.updated_at,
+                    changed_by_user_id = excluded.changed_by_user_id,
+                    created_at = excluded.created_at
                 where pending_membership_event.updated_at < excluded.updated_at
             """)
     void upsertIfNewer(@Param("spaceId") long spaceId,
                        @Param("userId") UUID userId,
                        @Param("type") String type,
                        @Param("updatedAt") Instant updatedAt,
+                       @Param("changedByUserId") UUID changedByUserId,
                        @Param("createdAt") Instant createdAt);
 
     @Query("""

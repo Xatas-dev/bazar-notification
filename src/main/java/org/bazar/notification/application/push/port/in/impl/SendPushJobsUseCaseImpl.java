@@ -36,7 +36,7 @@ public class SendPushJobsUseCaseImpl implements SendPushJobsUseCase {
 
         List<TargetedPush> pushes = jobs.stream()
                 .flatMap(job -> targetsByUser.getOrDefault(job.userId(), List.of()).stream()
-                        .map(target -> new TargetedPush(target, job.push())))
+                        .map(target -> new TargetedPush(target, job.body())))
                 .toList();
         pushSenderPort.send(pushes).forEach(this::handle);
 

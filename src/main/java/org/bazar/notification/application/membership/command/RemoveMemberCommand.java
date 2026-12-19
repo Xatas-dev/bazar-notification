@@ -6,6 +6,7 @@ import java.util.UUID;
 public record RemoveMemberCommand(
         long spaceId,
         UUID userId,
-        Instant updatedAt
+        Instant updatedAt,
+        UUID removedByUserId
 ) {
 }

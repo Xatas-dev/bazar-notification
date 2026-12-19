@@ -18,7 +18,7 @@ public class PendingMembershipEventRepositoryAdapter implements PendingMembershi
     @Override
     public void saveIfNewer(PendingMembershipEvent event) {
         pendingMembershipEventEntityRepository.upsertIfNewer(event.spaceId(), event.userId(), event.change().name(),
-                event.updatedAt(), event.createdAt());
+                event.updatedAt(), event.changedByUserId(), event.createdAt());
     }
 
     @Override
