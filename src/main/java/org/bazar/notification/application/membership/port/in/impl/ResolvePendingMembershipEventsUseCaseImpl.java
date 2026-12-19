@@ -45,9 +45,10 @@ public class ResolvePendingMembershipEventsUseCaseImpl implements ResolvePending
     private void apply(PendingMembershipEvent event) {
         switch (event.change()) {
             case ADDED -> addMemberUseCase.execute(
-                    new AddMemberCommand(event.spaceId(), event.userId(), event.updatedAt()));
+                    new AddMemberCommand(event.spaceId(), event.userId(), event.updatedAt(), event.changedByUserId()));
             case REMOVED -> removeMemberUseCase.execute(
-                    new RemoveMemberCommand(event.spaceId(), event.userId(), event.updatedAt()));
+                    new RemoveMemberCommand(event.spaceId(), event.userId(), event.updatedAt(),
+                            event.changedByUserId()));
         }
         pendingMembershipEventRepositoryPort.delete(event);
     }

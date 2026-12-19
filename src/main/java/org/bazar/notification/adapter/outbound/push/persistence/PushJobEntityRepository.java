@@ -13,14 +13,10 @@ public interface PushJobEntityRepository extends Repository<PushJobEntity, Long>
 
     @Modifying
     @Query("""
-            insert into push_job (user_id, dedupe_key, payload, created_at, updated_at)
-            values (:userId, :dedupeKey, cast(:payload as jsonb), :now, :now)
-            on conflict (user_id, dedupe_key) do nothing
+            insert into push_job (user_id, payload, created_at, updated_at)
+            values (:userId, cast(:payload as jsonb), :now, :now)
             """)
-    int insertIfAbsent(@Param("userId") UUID userId,
-                       @Param("dedupeKey") String dedupeKey,
-                       @Param("payload") String payload,
-                       @Param("now") Instant now);
+    void insert(@Param("userId") UUID userId, @Param("payload") String payload, @Param("now") Instant now);
 
     @Query("""
             update push_job
@@ -32,7 +28,7 @@ public interface PushJobEntityRepository extends Repository<PushJobEntity, Long>
                          order by id
                          limit :limit
                          for update skip locked)
-            returning id, user_id, dedupe_key, cast(payload as text) as payload, created_at, updated_at, locked_at
+            returning id, user_id, cast(payload as text) as payload, created_at, updated_at, locked_at
             """)
     List<PushJobEntity> lockNext(@Param("now") Instant now,
                                  @Param("lockExpiredBefore") Instant lockExpiredBefore,

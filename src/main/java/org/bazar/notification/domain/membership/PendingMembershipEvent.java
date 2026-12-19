@@ -10,10 +10,12 @@ public record PendingMembershipEvent(
         UUID userId,
         MembershipChange change,
         Instant updatedAt,
+        UUID changedByUserId,
         Instant createdAt
 ) {
 
-    public static PendingMembershipEvent create(long spaceId, UUID userId, MembershipChange change, Instant updatedAt) {
-        return new PendingMembershipEvent(spaceId, userId, change, updatedAt, DateTimeHelper.now());
+    public static PendingMembershipEvent create(long spaceId, UUID userId, MembershipChange change, Instant updatedAt,
+                                                UUID changedByUserId) {
+        return new PendingMembershipEvent(spaceId, userId, change, updatedAt, changedByUserId, DateTimeHelper.now());
     }
 }

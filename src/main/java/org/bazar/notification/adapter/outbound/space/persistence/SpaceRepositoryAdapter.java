@@ -6,16 +6,23 @@ import org.bazar.notification.domain.space.Space;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
 public class SpaceRepositoryAdapter implements SpaceRepositoryPort {
 
     private final SpaceCopyEntityRepository spaceCopyEntityRepository;
+    private final SpacePersistenceMapper spacePersistenceMapper;
 
     @Override
     public boolean existsById(long spaceId) {
         return spaceCopyEntityRepository.existsById(spaceId);
+    }
+
+    @Override
+    public Optional<Space> findById(long spaceId) {
+        return spaceCopyEntityRepository.findById(spaceId).map(spacePersistenceMapper::toDomain);
     }
 
     @Override

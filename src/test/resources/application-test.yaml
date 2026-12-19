@@ -28,3 +28,6 @@ app:
       public-key: BP2cYuGuKko8K3v4xbRK62GuH57_3daVqV7w2kxFZl78CSUDgmCrUZY0XxfoV8XbO9C8DszCwFyGGnCfiljj25U
       private-key: 871huv4KpSbQFVK2AeYkaEenKHFYX2mOb5iNsOw8-II
       subject: mailto:test@example.com
+    urls:
+      space: https://bazar.test/spaces/{spaceId}
+      spaces: https://bazar.test/spaces

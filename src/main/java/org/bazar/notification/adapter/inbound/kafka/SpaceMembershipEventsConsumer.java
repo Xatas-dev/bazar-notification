@@ -28,9 +28,11 @@ public class SpaceMembershipEventsConsumer {
         log.debug("Received membership event {}", event);
         switch (event) {
             case SpaceMembershipEvent.MemberAdded e ->
-                    addMemberUseCase.execute(new AddMemberCommand(e.spaceId(), e.userId(), e.updatedAt()));
+                    addMemberUseCase.execute(
+                            new AddMemberCommand(e.spaceId(), e.userId(), e.updatedAt(), e.addedByUserId()));
             case SpaceMembershipEvent.MemberRemoved e ->
-                    removeMemberUseCase.execute(new RemoveMemberCommand(e.spaceId(), e.userId(), e.updatedAt()));
+                    removeMemberUseCase.execute(
+                            new RemoveMemberCommand(e.spaceId(), e.userId(), e.updatedAt(), e.removedByUserId()));
             case SpaceMembershipEvent.Unknown e -> log.warn("Unknown membership event type {}, skipped", e.type());
         }
     }

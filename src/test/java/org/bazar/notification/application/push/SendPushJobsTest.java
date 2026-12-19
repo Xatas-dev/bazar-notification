@@ -3,10 +3,11 @@ package org.bazar.notification.application.push;
 import org.bazar.notification.BaseIntegrationTest;
 import org.bazar.notification.adapter.outbound.push.persistence.PushTargetEntityRepository;
 import org.bazar.notification.application.push.port.in.SendPushJobsUseCase;
-import org.bazar.notification.application.push.port.out.PushJobRepositoryPort;
+import org.bazar.notification.application.push.port.out.PushNotifierPort;
 import org.bazar.notification.application.push.port.out.PushSendResult;
 import org.bazar.notification.application.push.port.out.TargetedPush;
 import org.bazar.notification.domain.push.Push;
+import org.bazar.notification.domain.push.PushBody;
 import org.bazar.notification.domain.push.PushTarget;
 import org.bazar.notification.utils.PushTargetCreator;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,13 +34,13 @@ class SendPushJobsTest extends BaseIntegrationTest {
     private static final UUID OTHER_USER_ID = UUID.fromString("6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f");
     private static final String PHONE = "https://fcm.googleapis.com/fcm/send/phone";
     private static final String LAPTOP = "https://updates.push.services.mozilla.com/wpush/v2/laptop";
-    private static final Push PUSH =
-            new Push("Aidar in Hikes", "Who is going?", "chat-7", "/s/7/chat");
+    private static final PushBody BODY =
+            new PushBody("Aidar in Hikes", "Who is going?", "chat-7", "/s/7/chat");
 
     @Autowired
     private SendPushJobsUseCase sendPushJobsUseCase;
     @Autowired
-    private PushJobRepositoryPort pushJobRepositoryPort;
+    private PushNotifierPort pushNotifierPort;
     @Autowired
     private PushTargetCreator pushTargetCreator;
     @Autowired
@@ -72,7 +73,7 @@ class SendPushJobsTest extends BaseIntegrationTest {
 
         List<TargetedPush> sent = sentPushes();
         assertThat(sent).extracting(p -> p.target().id()).containsExactlyInAnyOrder(phone, laptop);
-        assertThat(sent).extracting(TargetedPush::push).containsOnly(PUSH);
+        assertThat(sent).extracting(TargetedPush::body).containsOnly(BODY);
         assertThat(queueSize()).isZero();
     }
 
@@ -116,7 +117,7 @@ class SendPushJobsTest extends BaseIntegrationTest {
     }
 
     private void enqueue() {
-        assertThat(pushJobRepositoryPort.insertIfAbsent(USER_ID, "msg:m_9c1", PUSH)).isTrue();
+        pushNotifierPort.push(new Push(USER_ID, BODY));
     }
 
     private List<TargetedPush> sentPushes() {
