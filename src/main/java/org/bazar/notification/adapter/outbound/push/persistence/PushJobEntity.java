@@ -14,6 +14,6 @@ public record PushJobEntity(
         String payload,
         Instant createdAt,
         Instant updatedAt,
-        Instant nextAttemptAt
+        Instant lockedAt
 ) {
 }

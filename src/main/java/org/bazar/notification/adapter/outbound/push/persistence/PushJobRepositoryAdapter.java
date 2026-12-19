@@ -1,62 +1,49 @@
 package org.bazar.notification.adapter.outbound.push.persistence;
 
 import lombok.RequiredArgsConstructor;
+import org.bazar.notification.application.push.PushJob;
 import org.bazar.notification.application.push.port.out.PushJobRepositoryPort;
-import org.bazar.notification.domain.push.PushJob;
-import org.bazar.notification.domain.push.PushPayload;
+import org.bazar.notification.domain.push.Push;
+import org.bazar.notification.domain.shared.DateTimeHelper;
+import org.bazar.notification.infrastructure.config.AppProperties;
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 // serialized to/from jsonb with Jackson at runtime: register for native image
-@RegisterReflectionForBinding(PushPayload.class)
+@RegisterReflectionForBinding(Push.class)
 public class PushJobRepositoryAdapter implements PushJobRepositoryPort {
 
     private final PushJobEntityRepository pushJobEntityRepository;
     private final ObjectMapper objectMapper;
+    private final AppProperties appProperties;
 
     @Override
-    public Optional<PushJob> insertIfAbsent(PushJob job) {
-        return pushJobEntityRepository.insertIfAbsent(job.userId(), job.dedupeKey(),
-                        objectMapper.writeValueAsString(job.payload()), job.createdAt(), job.updatedAt(),
-                        job.nextAttemptAt())
-                .map(id -> new PushJob(id, job.userId(), job.dedupeKey(), job.payload(), job.createdAt(),
-                        job.updatedAt(), job.nextAttemptAt()));
+    public boolean insertIfAbsent(UUID userId, String dedupeKey, Push push) {
+        return pushJobEntityRepository.insertIfAbsent(userId, dedupeKey, objectMapper.writeValueAsString(push),
+                DateTimeHelper.now()) > 0;
     }
 
     @Override
-    public List<PushJob> lockDue(Instant now, int limit) {
-        return pushJobEntityRepository.lockDue(now, limit).stream()
-                .map(this::toDomain)
+    public List<PushJob> lockNext(int limit) {
+        Instant now = DateTimeHelper.now();
+        return pushJobEntityRepository.lockNext(now, now.minus(appProperties.push().jobs().lockTimeout()), limit)
+                .stream()
+                .map(e -> new PushJob(e.id(), e.userId(), objectMapper.readValue(e.payload(), Push.class)))
                 .toList();
     }
 
     @Override
-    public void reschedule(PushJob job) {
-        if (job.id() == null) {
-            throw new IllegalArgumentException("Job is not stored yet: " + job);
+    public void deleteAllByIdIn(Collection<Long> ids) {
+        if (!ids.isEmpty()) {
+            pushJobEntityRepository.deleteAllByIdIn(ids.toArray(Long[]::new));
         }
-        pushJobEntityRepository.reschedule(job.id(), job.updatedAt(), job.nextAttemptAt());
-    }
-
-    @Override
-    public void deleteById(long id) {
-        pushJobEntityRepository.deleteById(id);
-    }
-
-    @Override
-    public int deleteCreatedBefore(Instant threshold) {
-        return pushJobEntityRepository.deleteCreatedBefore(threshold);
-    }
-
-    private PushJob toDomain(PushJobEntity e) {
-        return new PushJob(e.id(), e.userId(), e.dedupeKey(), objectMapper.readValue(e.payload(), PushPayload.class),
-                e.createdAt(), e.updatedAt(), e.nextAttemptAt());
     }
 }

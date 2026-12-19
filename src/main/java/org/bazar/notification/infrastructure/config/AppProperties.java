@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import org.hibernate.validator.constraints.time.DurationMax;
+import org.hibernate.validator.constraints.time.DurationMin;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -30,18 +32,33 @@ public record AppProperties(
         }
     }
 
-    public record Jobs(@Valid @NotNull PendingMembership pendingMembership) {
+    public record Jobs(@Valid @NotNull PendingMembership pendingMembership, @Valid @NotNull PushSender pushSender) {
 
         public record PendingMembership(boolean enabled, @NotNull Duration sweepInterval, @NotNull Duration ttl) {
+        }
+
+        public record PushSender(boolean enabled, @NotNull Duration interval) {
         }
     }
 
     public record Push(
+            @NotNull Duration ttl,
+            @NotNull Duration connectTimeout,
+            @NotNull Duration requestTimeout,
             @Valid @NotNull Vapid vapid,
-            @Valid @NotNull Endpoint endpoint
+            @Valid @NotNull Endpoint endpoint,
+            @Valid @NotNull Jobs jobs
     ) {
 
-        public record Vapid(@NotBlank String publicKey) {
+        public record Vapid(
+                @NotBlank String publicKey,
+                @NotBlank String privateKey,
+                @NotBlank String subject,
+                @NotNull @DurationMin(minutes = 1) @DurationMax(hours = 24) Duration jwtExpiresAfter
+        ) {
+        }
+
+        public record Jobs(@NotNull Duration lockTimeout) {
         }
 
         public record Endpoint(@NotEmpty List<@NotBlank String> allowedHosts) {

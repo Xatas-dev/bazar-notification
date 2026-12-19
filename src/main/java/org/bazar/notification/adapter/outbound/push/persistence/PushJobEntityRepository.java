@@ -7,45 +7,38 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface PushJobEntityRepository extends Repository<PushJobEntity, Long> {
 
+    @Modifying
     @Query("""
-            insert into push_job (user_id, dedupe_key, payload, created_at, updated_at, next_attempt_at)
-            values (:userId, :dedupeKey, cast(:payload as jsonb), :createdAt, :updatedAt, :nextAttemptAt)
+            insert into push_job (user_id, dedupe_key, payload, created_at, updated_at)
+            values (:userId, :dedupeKey, cast(:payload as jsonb), :now, :now)
             on conflict (user_id, dedupe_key) do nothing
-            returning id
             """)
-    Optional<Long> insertIfAbsent(@Param("userId") UUID userId,
-                                  @Param("dedupeKey") String dedupeKey,
-                                  @Param("payload") String payload,
-                                  @Param("createdAt") Instant createdAt,
-                                  @Param("updatedAt") Instant updatedAt,
-                                  @Param("nextAttemptAt") Instant nextAttemptAt);
+    int insertIfAbsent(@Param("userId") UUID userId,
+                       @Param("dedupeKey") String dedupeKey,
+                       @Param("payload") String payload,
+                       @Param("now") Instant now);
 
     @Query("""
-            select id, user_id, dedupe_key, cast(payload as text) as payload, created_at, updated_at, next_attempt_at
-            from push_job
-            where next_attempt_at <= :now
-            order by next_attempt_at
-            limit :limit
-            for update skip locked
+            update push_job
+            set locked_at = :now,
+                updated_at = :now
+            where id in (select id
+                         from push_job
+                         where locked_at is null or locked_at < :lockExpiredBefore
+                         order by id
+                         limit :limit
+                         for update skip locked)
+            returning id, user_id, dedupe_key, cast(payload as text) as payload, created_at, updated_at, locked_at
             """)
-    List<PushJobEntity> lockDue(@Param("now") Instant now, @Param("limit") int limit);
+    List<PushJobEntity> lockNext(@Param("now") Instant now,
+                                 @Param("lockExpiredBefore") Instant lockExpiredBefore,
+                                 @Param("limit") int limit);
 
     @Modifying
-    @Query("update push_job set updated_at = :updatedAt, next_attempt_at = :nextAttemptAt where id = :id")
-    void reschedule(@Param("id") long id,
-                    @Param("updatedAt") Instant updatedAt,
-                    @Param("nextAttemptAt") Instant nextAttemptAt);
-
-    @Modifying
-    @Query("delete from push_job where id = :id")
-    void deleteById(@Param("id") long id);
-
-    @Modifying
-    @Query("delete from push_job where created_at < :threshold")
-    int deleteCreatedBefore(@Param("threshold") Instant threshold);
+    @Query("delete from push_job where id = any(:ids)")
+    void deleteAllByIdIn(@Param("ids") Long[] ids);
 }

@@ -5,6 +5,7 @@ import org.bazar.notification.application.push.port.out.PushTargetRepositoryPort
 import org.bazar.notification.domain.push.PushTarget;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,6 +19,16 @@ public class PushTargetRepositoryAdapter implements PushTargetRepositoryPort {
     @Override
     public List<PushTarget> findAllByUserId(UUID userId) {
         return pushTargetEntityRepository.findAllByUserId(userId).stream()
+                .map(pushTargetPersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<PushTarget> findAllByUserIdIn(Collection<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return pushTargetEntityRepository.findAllByUserIdIn(userIds).stream()
                 .map(pushTargetPersistenceMapper::toDomain)
                 .toList();
     }

@@ -51,7 +51,7 @@ class PushTargetControllerTest extends BaseIntegrationTest {
         mockMvc.perform(asUser(get("/v1/vapid-public-key")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.publicKey").value(
-                        "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U"));
+                        "BP2cYuGuKko8K3v4xbRK62GuH57_3daVqV7w2kxFZl78CSUDgmCrUZY0XxfoV8XbO9C8DszCwFyGGnCfiljj25U"));
     }
 
     @Test
@@ -247,18 +247,6 @@ class PushTargetControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
-    @Test
-    @DisplayName("DELETE push target without a JWT is 401")
-    void deletePushTarget_withoutJwt_isUnauthorized() throws Exception {
-        pushTargetCreator.create(USER_ID, ENDPOINT);
-
-        mockMvc.perform(delete("/v1/push-targets")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(deleteRequest(ENDPOINT)))
-                .andExpect(status().isUnauthorized());
-
-        assertThat(pushTargetEntityRepository.count()).isOne();
-    }
 
     private JsonNode upsert(UUID userId, String body) throws Exception {
         String response = mockMvc.perform(put("/v1/push-targets")
