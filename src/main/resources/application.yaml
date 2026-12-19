@@ -35,7 +35,7 @@ spring:
         username="${KAFKA_USERNAME:}"
         password="${KAFKA_PASSWORD:}";
 app:
-  batch-size: 500                    # size of one batch for every batched query, use case and job
+  batch-size: 500
   kafka:
     topics:
       space-events: ${SPACE_EVENTS_TOPIC}
@@ -46,9 +46,20 @@ app:
       enabled: true
       sweep-interval: 1m
       ttl: 30m
+    push-sender:
+      enabled: true
+      interval: 1s
   push:
+    ttl: 24h
+    connect-timeout: 5s
+    request-timeout: 10s
     vapid:
       public-key: ${VAPID_PUBLIC_KEY}
+      private-key: ${VAPID_PRIVATE_KEY}
+      subject: ${VAPID_SUBJECT}
+      jwt-expires-after: 12h
+    jobs:
+      lock-timeout: 5m
     endpoint:
       allowed-hosts:
         - fcm.googleapis.com                  # Chrome, Edge (Chromium), Opera, Samsung Internet, Brave

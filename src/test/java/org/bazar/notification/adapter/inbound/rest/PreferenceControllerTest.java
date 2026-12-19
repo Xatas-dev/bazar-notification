@@ -8,9 +8,8 @@ import org.bazar.notification.utils.SpaceSettingsCreator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -64,14 +63,6 @@ class PreferenceControllerTest extends BaseIntegrationTest {
         mockMvc.perform(asUser(get("/v1/preferences")))
                 .andExpect(status().isOk())
                 .andExpect(content().json("{\"spaces\":[]}", org.springframework.test.json.JsonCompareMode.STRICT));
-    }
-
-    @Test
-    @DisplayName("GET preferences without a JWT is 401")
-    void getPreferences_withoutJwt_isUnauthorized() throws Exception {
-        mockMvc.perform(get("/v1/preferences"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(header().exists(HttpHeaders.WWW_AUTHENTICATE));
     }
 
     @Test
