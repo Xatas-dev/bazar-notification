@@ -24,7 +24,7 @@ public class MembershipCreator {
 
     public MembershipCopyEntity create(long spaceId, UUID userId, Instant updatedAt) {
         if (!spaceCopyEntityRepository.existsById(spaceId)) {
-            spaceCopyEntityRepository.upsert(spaceId, "Space " + spaceId, null, updatedAt);
+            spaceCopyEntityRepository.upsert(spaceId, "Space " + spaceId, "https://bazar.test/avatars/" + spaceId + ".png", updatedAt);
         }
         membershipCopyEntityRepository.upsert(spaceId, userId, updatedAt);
         return new MembershipCopyEntity(new MembershipCopyId(spaceId, userId), updatedAt, false);
