@@ -3,6 +3,7 @@ plugins {
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("org.graalvm.buildtools.native") version "1.1.18"
+    id("org.openapi.generator") version "7.28.0"
 }
 
 group = "org.bazar"
@@ -54,7 +55,53 @@ dependencies {
     testAnnotationProcessor("org.projectlombok:lombok")
 }
 
+// The spec is the source of truth for the REST API: controllers implement the generated interfaces and use the
+// generated DTOs, so a change to the spec that the code does not follow fails compilation.
+val openApiSpec = layout.projectDirectory.file("src/main/resources/openapi/bazar-notification-openapi.yaml")
+val openApiOutput = layout.buildDirectory.dir("generated/openapi")
+
+openApiGenerate {
+    generatorName = "spring"
+    inputSpec = openApiSpec
+    outputDir = openApiOutput
+    apiPackage = "org.bazar.notification.adapter.inbound.rest.api"
+    modelPackage = "org.bazar.notification.adapter.inbound.rest.dto"
+    cleanupOutput = true
+    globalProperties = mapOf(
+        "apis" to "",
+        "models" to "",
+        "supportingFiles" to "false",
+        "apiDocs" to "false",
+        "apiTests" to "false",
+        "modelDocs" to "false",
+        "modelTests" to "false",
+    )
+    typeMappings = mapOf("DateTime" to "java.time.Instant")
+    configOptions = mapOf(
+        "useSpringBoot4" to "true",
+        "useJackson3" to "true",
+        "interfaceOnly" to "true",
+        "skipDefaultInterface" to "true",
+        "useTags" to "true",
+        "useBeanValidation" to "true",
+        "useResponseEntity" to "false",
+        "openApiNullable" to "false",
+        "documentationProvider" to "none",
+        "annotationLibrary" to "none",
+        "dateLibrary" to "java8",
+        "hideGenerationTimestamp" to "true",
+        "sourceFolder" to "",
+    )
+}
+
+sourceSets {
+    main {
+        java.srcDir(openApiOutput)
+    }
+}
+
 tasks.named<JavaCompile>("compileJava") {
+    dependsOn(tasks.openApiGenerate)
     options.compilerArgs.addAll(listOf(
         "-Amapstruct.defaultComponentModel=spring",
         "-Amapstruct.defaultInjectionStrategy=constructor",
