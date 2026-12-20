@@ -49,7 +49,7 @@ public class AddMemberUseCaseImpl implements AddMemberUseCase {
         }
         log.info("User {} added to space {}", command.userId(), command.spaceId());
         if (!command.userId().equals(command.addedByUserId())) {
-            pushNotifierPort.push(Push.addedToSpace(command.userId(), space.get().name(),
+            pushNotifierPort.push(Push.addedToSpace(command.userId(), space.get(),
                     pushUrlResolverPort.spaceUrl(command.spaceId())));
         }
     }

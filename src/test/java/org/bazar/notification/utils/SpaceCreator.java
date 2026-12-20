@@ -15,7 +15,7 @@ public class SpaceCreator {
     /** Stores the space unless it is stored already. */
     public void create(long spaceId, Instant updatedAt) {
         if (!spaceCopyEntityRepository.existsById(spaceId)) {
-            spaceCopyEntityRepository.upsert(spaceId, "Space " + spaceId, null, updatedAt);
+            spaceCopyEntityRepository.upsert(spaceId, "Space " + spaceId, "https://bazar.test/avatars/" + spaceId + ".png", updatedAt);
         }
     }
 }

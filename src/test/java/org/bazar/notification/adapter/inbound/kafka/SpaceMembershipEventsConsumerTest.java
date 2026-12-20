@@ -178,7 +178,8 @@ class SpaceMembershipEventsConsumerTest extends KafkaIntegrationTest {
         kafkaEventSender.send(new SpaceMembershipEvent.MemberAdded(1L, USER_ID, T1, ADMIN_ID));
 
         awaitAsserted(() -> assertThat(pushJobReader.findAll()).containsExactly(new Push(USER_ID,
-                new PushBody("Space 1", "Вас добавили в пространство", null, "https://bazar.test/spaces/1"))));
+                new PushBody("Space 1", "Вас добавили в пространство", null, "https://bazar.test/spaces/1",
+                        "https://bazar.test/avatars/1.png"))));
     }
 
     @Test
@@ -189,7 +190,8 @@ class SpaceMembershipEventsConsumerTest extends KafkaIntegrationTest {
         kafkaEventSender.send(new SpaceMembershipEvent.MemberRemoved(1L, USER_ID, T2, ADMIN_ID));
 
         awaitAsserted(() -> assertThat(pushJobReader.findAll()).containsExactly(new Push(USER_ID,
-                new PushBody("Space 1", "Вас удалили из пространства", null, "https://bazar.test/spaces"))));
+                new PushBody("Space 1", "Вас удалили из пространства", null, "https://bazar.test/spaces",
+                        "https://bazar.test/avatars/1.png"))));
     }
 
     @Test

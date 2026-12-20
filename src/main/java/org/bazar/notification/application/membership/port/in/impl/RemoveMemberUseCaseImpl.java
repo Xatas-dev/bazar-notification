@@ -51,7 +51,7 @@ public class RemoveMemberUseCaseImpl implements RemoveMemberUseCase {
         spaceSettingsRepositoryPort.deleteBySpaceIdAndUserId(command.spaceId(), command.userId());
         log.info("User {} removed from space {}", command.userId(), command.spaceId());
         if (!command.userId().equals(command.removedByUserId())) {
-            pushNotifierPort.push(Push.removedFromSpace(command.userId(), space.get().name(),
+            pushNotifierPort.push(Push.removedFromSpace(command.userId(), space.get(),
                     pushUrlResolverPort.spacesUrl()));
         }
     }
