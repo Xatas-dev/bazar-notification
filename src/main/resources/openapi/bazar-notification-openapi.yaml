@@ -1,0 +1,334 @@
+openapi: 3.1.0
+info:
+  title: Bazar notification openapi
+  version: v1
+  description: >
+    Web push targets and per-space notification preferences of the current user.
+    The current user is the subject of the JWT; every endpoint acts on that user only.
+
+servers:
+  - url: /bazar-notification
+    description: Through bazar-api-gateway (routes /bazar-notification/** to /api/** and relays the token)
+  - url: http://localhost:8080/api
+    description: Local, directly to the service
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: push-target-controller
+    description: VAPID key and registration of browser push subscriptions
+  - name: preference-controller
+    description: Notification level of each space the user is a member of
+
+paths:
+  /v1/vapid-public-key:
+    get:
+      tags:
+        - push-target-controller
+      operationId: getVapidPublicKey
+      description: >
+        VAPID application server public key, to pass as applicationServerKey to PushManager.subscribe().
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VapidPublicKeyResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/push-targets:
+    put:
+      tags:
+        - push-target-controller
+      operationId: upsertPushTarget
+      description: >
+        Registers the browser push subscription (PushSubscription.toJSON()) of the current user.
+        Idempotent by endpoint: a subscription with the same endpoint is updated (keys, owner, user agent)
+        instead of duplicated, and moves to the current user if another user registered it before.
+        The User-Agent header is stored with the subscription; without it the stored one is kept.
+        The endpoint host must belong to a supported push service (FCM, Mozilla, Apple, WNS).
+      parameters:
+        - name: User-Agent
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushTargetRequest"
+      responses:
+        "200":
+          description: OK - subscription created or updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushTargetResponse"
+        "400":
+          description: >
+            VALIDATION_ERROR - malformed body, endpoint is not an https URL or longer than 2048,
+            keys missing, not base64url or longer than 256;
+            PUSH_SERVICE_NOT_ALLOWED - endpoint host is not a supported push service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                validation:
+                  $ref: "#/components/examples/ValidationError"
+                pushServiceNotAllowed:
+                  value:
+                    code: PUSH_SERVICE_NOT_ALLOWED
+                    message: Неподдерживаемый push-сервис
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      tags:
+        - push-target-controller
+      operationId: deletePushTarget
+      description: >
+        Deletes the push subscription with the given endpoint, if it belongs to the current user.
+        Idempotent: an unknown endpoint, or one of another user, is ignored and still answers 204.
+      parameters:
+        - name: endpoint
+          in: query
+          required: true
+          description: Endpoint of the subscription to delete (PushSubscription.endpoint), URL-encoded
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2048
+          example: https://fcm.googleapis.com/fcm/send/dUeGq0mR8xY:APA91bH...
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: VALIDATION_ERROR - endpoint missing, blank or longer than 2048
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                validation:
+                  $ref: "#/components/examples/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/preferences:
+    get:
+      tags:
+        - preference-controller
+      operationId: getPreferences
+      description: >
+        Notification level of every space the current user is an active member of, ordered by spaceId.
+        A space without a stored level has the default level, all.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreferencesResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/preferences/spaces/{spaceId}:
+    put:
+      tags:
+        - preference-controller
+      operationId: putSpacePreference
+      description: Sets the notification level of the space for the current user. The user must be an active member.
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SpacePreferenceRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpacePreferenceResponse"
+        "400":
+          description: VALIDATION_ERROR - spaceId is not a number, malformed body, level missing or unknown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              examples:
+                validation:
+                  $ref: "#/components/examples/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: USER_NOT_MEMBER - the current user is not an active member of the space
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+              example:
+                code: USER_NOT_MEMBER
+                message: Пользователь не является участником спейса
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak access token of the bazar realm
+
+  responses:
+    Unauthorized:
+      description: >
+        Not authenticated. Token missing, expired or invalid: answered by Spring Security with an empty body
+        and details in the WWW-Authenticate header. Token valid but its subject is not a user id:
+        NOT_AUTHENTICATED body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+          example:
+            code: NOT_AUTHENTICATED
+            message: Пользователь не вошел в акк
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: Bearer error="invalid_token", error_description="Jwt expired"
+
+  examples:
+    ValidationError:
+      value:
+        code: VALIDATION_ERROR
+        message: Ошибка валидации
+
+  schemas:
+    VapidPublicKeyResponse:
+      type: object
+      required:
+        - publicKey
+      properties:
+        publicKey:
+          type: string
+          description: Uncompressed P-256 public key, base64url without padding (65 bytes)
+          example: BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U
+
+    PushTargetRequest:
+      type: object
+      description: PushSubscription.toJSON() of the browser; expirationTime is ignored
+      required:
+        - endpoint
+        - keys
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2048
+          pattern: "^https://\\S+$"
+          description: https URL of the push service
+          x-field-extra-annotation: "@org.hibernate.validator.constraints.URL(protocol = \"https\")"
+          example: https://fcm.googleapis.com/fcm/send/dUeGq0mR8xY:APA91bH...
+        keys:
+          $ref: "#/components/schemas/PushTargetKeys"
+
+    PushTargetKeys:
+      type: object
+      required:
+        - p256dh
+        - auth
+      properties:
+        p256dh:
+          type: string
+          maxLength: 256
+          pattern: "^[A-Za-z0-9_-]+={0,2}$"
+          description: Client P-256 public key, base64url
+          example: BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM
+        auth:
+          type: string
+          maxLength: 256
+          pattern: "^[A-Za-z0-9_-]+={0,2}$"
+          description: Client auth secret, base64url
+          example: tBHItJI5svbpez7KI4CCXg
+
+    PushTargetResponse:
+      type: object
+      required:
+        - endpoint
+        - createdAt
+        - updatedAt
+      properties:
+        endpoint:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Level:
+      type: string
+      enum:
+        - all
+        - none
+      description: all - push for every event of the space; none - no pushes from the space
+
+    SpacePreferenceRequest:
+      type: object
+      required:
+        - level
+      properties:
+        level:
+          $ref: "#/components/schemas/Level"
+
+    SpacePreferenceResponse:
+      type: object
+      required:
+        - spaceId
+        - level
+      properties:
+        spaceId:
+          type: integer
+          format: int64
+        level:
+          $ref: "#/components/schemas/Level"
+
+    PreferencesResponse:
+      type: object
+      required:
+        - spaces
+      properties:
+        spaces:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpacePreferenceResponse"
+
+    ApiErrorResponse:
+      type: object
+      description: >
+        Error body of the service. Errors raised by Spring MVC itself (404 unknown path, 405, 415, ...)
+        use the HTTP status name as code and its reason phrase as message.
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Ошибка валидации

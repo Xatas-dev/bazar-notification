@@ -240,11 +240,21 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     @Test
     @DisplayName("DELETE push target without an endpoint is a validation error")
     void deletePushTarget_missingEndpoint_isValidationError() throws Exception {
-        mockMvc.perform(asUser(delete("/v1/push-targets"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        expectDeleteValidationError(asUser(delete("/v1/push-targets")));
+    }
+
+    @Test
+    @DisplayName("DELETE push target with a blank endpoint is a validation error")
+    void deletePushTarget_blankEndpoint_isValidationError() throws Exception {
+        expectDeleteValidationError(asUser(delete("/v1/push-targets").queryParam("endpoint", "")));
+    }
+
+    @Test
+    @DisplayName("DELETE push target with an endpoint longer than 2048 is a validation error")
+    void deletePushTarget_tooLongEndpoint_isValidationError() throws Exception {
+        String endpoint = "https://fcm.googleapis.com/" + "a".repeat(2048);
+
+        expectDeleteValidationError(asUser(delete("/v1/push-targets").queryParam("endpoint", endpoint)));
     }
 
 
@@ -260,9 +270,14 @@ class PushTargetControllerTest extends BaseIntegrationTest {
     }
 
     private ResultActions deleteTarget(String endpoint) throws Exception {
-        return mockMvc.perform(asUser(delete("/v1/push-targets"))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(deleteRequest(endpoint)));
+        return mockMvc.perform(asUser(delete("/v1/push-targets").queryParam("endpoint", endpoint)));
+    }
+
+    private void expectDeleteValidationError(MockHttpServletRequestBuilder request) throws Exception {
+        mockMvc.perform(request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("Ошибка валидации"));
     }
 
     private void expectPutValidationError(String body) throws Exception {
@@ -288,9 +303,5 @@ class PushTargetControllerTest extends BaseIntegrationTest {
         return """
                 {"endpoint":"%s","keys":{"p256dh":"%s","auth":"%s"}}
                 """.formatted(endpoint, p256dh, auth);
-    }
-
-    private static String deleteRequest(String endpoint) {
-        return "{\"endpoint\":\"%s\"}".formatted(endpoint);
     }
 }

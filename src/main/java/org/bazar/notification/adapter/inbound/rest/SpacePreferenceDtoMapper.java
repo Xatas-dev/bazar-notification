@@ -15,7 +15,7 @@ interface SpacePreferenceDtoMapper {
 
     @Mapping(target = "spaceId", source = "spaceId")
     @Mapping(target = "level", source = "request.level")
-    SetSpacePreferenceCommand toCommand(long spaceId, SpacePreferenceRequest request);
+    SetSpacePreferenceCommand toCommand(Long spaceId, SpacePreferenceRequest request);
 
     SpacePreferenceResponse toResponse(SpacePreference preference);
 
