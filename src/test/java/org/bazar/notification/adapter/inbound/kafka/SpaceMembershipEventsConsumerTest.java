@@ -109,7 +109,7 @@ class SpaceMembershipEventsConsumerTest extends KafkaIntegrationTest {
         awaitStable(() -> assertThat(membershipCopyEntityRepository.findById(new MembershipCopyId(1L, USER_ID)))
                 .contains(membershipEntity(1, USER_ID, T2, true)));
         assertThat(pushJobReader.findAll()).extracting(push -> push.body().body())
-                .containsExactly("Вас удалили из пространства");
+                .containsExactly("Вас удалили из спейса");
     }
 
     @Test
@@ -156,7 +156,7 @@ class SpaceMembershipEventsConsumerTest extends KafkaIntegrationTest {
         assertThat(membershipCopyEntityRepository.findActiveBySpaceIdAndUserIdJoiningSpace(1, USER_ID)).isEmpty();
         assertThat(pendingMembershipEventEntityRepository.findAll()).isEmpty();
         assertThat(pushJobReader.findAll()).extracting(push -> push.body().body())
-                .containsExactly("Вас добавили в пространство");
+                .containsExactly("Вас добавили в спейс");
     }
 
     @Test
@@ -178,7 +178,7 @@ class SpaceMembershipEventsConsumerTest extends KafkaIntegrationTest {
         kafkaEventSender.send(new SpaceMembershipEvent.MemberAdded(1L, USER_ID, T1, ADMIN_ID));
 
         awaitAsserted(() -> assertThat(pushJobReader.findAll()).containsExactly(new Push(USER_ID,
-                new PushBody("Space 1", "Вас добавили в пространство", null, "https://bazar.test/spaces/1",
+                new PushBody("Space 1", "Вас добавили в спейс", null, "https://bazar.test/spaces/1",
                         "https://bazar.test/avatars/1.png"))));
     }
 
@@ -190,7 +190,7 @@ class SpaceMembershipEventsConsumerTest extends KafkaIntegrationTest {
         kafkaEventSender.send(new SpaceMembershipEvent.MemberRemoved(1L, USER_ID, T2, ADMIN_ID));
 
         awaitAsserted(() -> assertThat(pushJobReader.findAll()).containsExactly(new Push(USER_ID,
-                new PushBody("Space 1", "Вас удалили из пространства", null, "https://bazar.test/spaces",
+                new PushBody("Space 1", "Вас удалили из спейса", null, "https://bazar.test/spaces",
                         "https://bazar.test/avatars/1.png"))));
     }
 
