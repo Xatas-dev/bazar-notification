@@ -35,7 +35,7 @@ class SendPushJobsTest extends BaseIntegrationTest {
     private static final String PHONE = "https://fcm.googleapis.com/fcm/send/phone";
     private static final String LAPTOP = "https://updates.push.services.mozilla.com/wpush/v2/laptop";
     private static final PushBody BODY =
-            new PushBody("Aidar in Hikes", "Who is going?", "chat-7", "/s/7/chat", "https://bazar.test/avatars/7.png");
+            new PushBody("Aidar in Hikes", "Who is going?", "space-7-chat", "/s/7/chat", "https://bazar.test/avatars/7.png");
 
     @Autowired
     private SendPushJobsUseCase sendPushJobsUseCase;

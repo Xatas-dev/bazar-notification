@@ -20,6 +20,11 @@ public class KafkaTestTopics {
     }
 
     @Bean
+    NewTopic chatMessageEventsTopic(@Value("${app.kafka.topics.chat-message-events}") String name) {
+        return TopicBuilder.name(name).partitions(1).replicas(1).build();
+    }
+
+    @Bean
     NewTopic userEventsTopic(@Value("${app.kafka.topics.user-events}") String name) {
         return TopicBuilder.name(name).partitions(1).replicas(1).build();
     }

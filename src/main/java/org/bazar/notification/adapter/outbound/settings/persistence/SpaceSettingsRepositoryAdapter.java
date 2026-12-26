@@ -23,6 +23,13 @@ public class SpaceSettingsRepositoryAdapter implements SpaceSettingsRepositoryPo
     }
 
     @Override
+    public List<SpaceSettings> findAllBySpaceId(long spaceId) {
+        return spaceSettingsEntityRepository.findAllBySpaceId(spaceId).stream()
+                .map(spaceSettingsPersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public SpaceSettings save(SpaceSettings settings) {
         spaceSettingsEntityRepository.upsert(settings.userId(), settings.spaceId(),
                 spaceSettingsPersistenceMapper.toColumn(settings.level()), settings.updatedAt());

@@ -41,6 +41,7 @@ app:
       space-events: ${SPACE_EVENTS_TOPIC}
       space-membership-events: ${SPACE_MEMBERSHIP_EVENTS_TOPIC}
       user-events: ${USER_EVENTS_TOPIC}
+      chat-message-events: ${CHAT_MESSAGE_EVENTS_TOPIC}
   jobs:
     pending-membership:
       enabled: true
@@ -63,6 +64,7 @@ app:
     urls:
       space: ${PUSH_SPACE_URL}
       spaces: ${PUSH_SPACES_URL}
+      chat-message: ${PUSH_CHAT_MESSAGE_URL}
     endpoint:
       allowed-hosts:
         - fcm.googleapis.com                  # Chrome, Edge (Chromium), Opera, Samsung Internet, Brave
