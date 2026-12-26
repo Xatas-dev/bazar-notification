@@ -13,6 +13,8 @@ public interface MembershipRepositoryPort {
 
     List<Membership> findAllActiveByUserId(UUID userId);
 
+    List<Membership> findAllActiveBySpaceId(long spaceId);
+
     Membership save(Membership membership);
 
     boolean saveIfNewer(Membership membership);

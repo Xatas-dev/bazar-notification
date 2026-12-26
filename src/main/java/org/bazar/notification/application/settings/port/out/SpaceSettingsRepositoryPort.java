@@ -9,6 +9,8 @@ public interface SpaceSettingsRepositoryPort {
 
     List<SpaceSettings> findAllByUserId(UUID userId);
 
+    List<SpaceSettings> findAllBySpaceId(long spaceId);
+
     SpaceSettings save(SpaceSettings settings);
 
     void deleteBySpaceIdAndUserId(long spaceId, UUID userId);

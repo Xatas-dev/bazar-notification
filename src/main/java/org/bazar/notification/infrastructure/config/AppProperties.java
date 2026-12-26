@@ -27,7 +27,8 @@ public record AppProperties(
         public record Topics(
                 @NotBlank String spaceEvents,
                 @NotBlank String spaceMembershipEvents,
-                @NotBlank String userEvents
+                @NotBlank String userEvents,
+                @NotBlank String chatMessageEvents
         ) {
         }
     }
@@ -51,7 +52,7 @@ public record AppProperties(
             @Valid @NotNull Urls urls
     ) {
 
-        public record Urls(@NotBlank String space, @NotBlank String spaces) {
+        public record Urls(@NotBlank String space, @NotBlank String spaces, @NotBlank String chatMessage) {
         }
 
         public record Vapid(

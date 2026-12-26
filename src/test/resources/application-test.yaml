@@ -18,6 +18,7 @@ app:
       space-events: space.events
       space-membership-events: space.membership.events
       user-events: bazar.persona.user.events
+      chat-message-events: bazar.chat.message.events
   jobs:
     pending-membership:
       enabled: false
@@ -31,3 +32,4 @@ app:
     urls:
       space: https://bazar.test/spaces/{spaceId}
       spaces: https://bazar.test/spaces
+      chat-message: https://bazar.test/spaces/{spaceId}/chat

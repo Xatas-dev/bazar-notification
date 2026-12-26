@@ -55,6 +55,10 @@ public class KafkaEventSender {
         send(topics().userEvents(), "raw", value);
     }
 
+    public void sendRawChatMessageEvent(String value) {
+        send(topics().chatMessageEvents(), "raw", value);
+    }
+
     private AppProperties.Kafka.Topics topics() {
         return appProperties.kafka().topics();
     }

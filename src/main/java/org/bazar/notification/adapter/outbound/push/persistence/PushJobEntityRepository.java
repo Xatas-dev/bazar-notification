@@ -18,6 +18,14 @@ public interface PushJobEntityRepository extends Repository<PushJobEntity, Long>
             """)
     void insert(@Param("userId") UUID userId, @Param("payload") String payload, @Param("now") Instant now);
 
+    @Modifying
+    @Query("""
+            insert into push_job (user_id, payload, created_at, updated_at)
+            select job.user_id, cast(job.payload as jsonb), :now, :now
+            from unnest(:userIds, :payloads) as job (user_id, payload)
+            """)
+    void insertAll(@Param("userIds") UUID[] userIds, @Param("payloads") String[] payloads, @Param("now") Instant now);
+
     @Query("""
             update push_job
             set locked_at = :now,

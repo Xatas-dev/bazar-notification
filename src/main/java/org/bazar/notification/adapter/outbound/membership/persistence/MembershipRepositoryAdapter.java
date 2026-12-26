@@ -30,6 +30,13 @@ public class MembershipRepositoryAdapter implements MembershipRepositoryPort {
     }
 
     @Override
+    public List<Membership> findAllActiveBySpaceId(long spaceId) {
+        return membershipCopyEntityRepository.findAllActiveBySpaceIdJoiningSpace(spaceId).stream()
+                .map(membershipPersistenceMapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public Membership save(Membership membership) {
         membershipCopyEntityRepository.upsert(membership.spaceId(), membership.userId(), membership.updatedAt());
         return membership;

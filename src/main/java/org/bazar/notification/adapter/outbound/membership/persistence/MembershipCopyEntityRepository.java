@@ -26,6 +26,13 @@ public interface MembershipCopyEntityRepository extends ListCrudRepository<Membe
             """)
     List<MembershipCopyEntity> findAllActiveByUserIdJoiningSpace(@Param("userId") UUID userId);
 
+    @Query("""
+            select m.* from membership_copy m
+            join space_copy s on s.space_id = m.space_id
+            where m.space_id = :spaceId and not m.is_deleted and not s.is_deleted
+            """)
+    List<MembershipCopyEntity> findAllActiveBySpaceIdJoiningSpace(@Param("spaceId") long spaceId);
+
     @Modifying
     @Query("""
             insert into membership_copy (space_id, user_id, updated_at)
