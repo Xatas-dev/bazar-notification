@@ -71,6 +71,7 @@ app:
         - updates.push.services.mozilla.com   # Firefox
         - "*.push.apple.com"                  # Safari, iOS/iPadOS PWAs (web.push.apple.com)
         - "*.notify.windows.com"              # legacy Edge and Windows (WNS)
+        - "*.google.com"
 server:
   servlet:
     context-path: /api
