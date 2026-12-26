@@ -9,8 +9,11 @@ jobs:
     steps:
       # 1. Checkout the specific tag entered in the input
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6      # v6+ required: this repo uses SHA-256 object format
         with:
+          # release-to-jira runs its own checkout@v3 on top of this one;
+          # leftover credentials would send a duplicate Authorization header
+          persist-credentials: false
           fetch-depth: 0               # Required for Jira to read commit history
 
       # 2. Run Jira Release
